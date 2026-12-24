@@ -20,3 +20,35 @@
 - Local change in this build repo only: ABI split restricted to arm64-v8a
   in android/app/build.gradle.kts, plus this README/PROVENANCE and the
   GitHub Actions workflow. Apache-2.0 LICENSE and NOTICE preserved.
+
+## Virtual computer modification (1.1.0)
+
+- Starting point: the delivered MausBot real 1.0.0 build compiled from the
+  official public snapshot above (package com.openmausbot.companion). The
+  earlier delivered APK/source/proof are preserved separately and unchanged.
+- This modification removes the visible connect-a-computer pairing gate from
+  the welcome, unpaired home and Settings entry points. The first screen now
+  opens an Instabox/E2B virtual-computer area on the phone instead.
+- The pairing route itself was not deleted: it remains reachable from an
+  invite deep link and from the REVOKED "Pair again" recovery, as before.
+  Those paths are kept because existing installs and tests depend on them.
+- Virtual computer support is a fresh small client written from the
+  providers' published API documentation (not copied from another project's
+  code), using HttpURLConnection and org.json only:
+  - Instabox: POST /v1/machines (template agent-browser, Idempotency-Key),
+    GET /v1/operations/{id} polling, GET /v1/machines status fallback,
+    POST /v1/machines/{id}/exec, DELETE /v1/machines/{id}.
+  - E2B: POST /v2/sandboxes (templateID, timeout 600), POST
+    /v2/sandboxes/{id}/connect, GET /v2/sandboxes/{id}, DELETE with the
+    deprecated-path fallback, and command execution through the envd
+    Connect-framed POST /process.Process/Start stream.
+- Provider API keys and sandbox/machine ids are stored only on the phone in
+  the encrypted companion_device_token preferences (the same file already
+  excluded from backup/device transfer). No key is embedded in the APK, no
+  provider password is collected by the app (the official-site button only
+  opens the provider's own site), and no live provider account was exercised
+  while building this modification.
+- Creating or running a virtual computer may consume credits in the adult
+  account that owns the provider key; no free or unlimited usage is promised.
+- Version in this source after the modification: versionName 1.1.0
+  (derived versionCode 10100). Apache-2.0 LICENSE and NOTICE preserved.

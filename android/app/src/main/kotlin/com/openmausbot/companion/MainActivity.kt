@@ -173,6 +173,7 @@ class MainActivity : ComponentActivity() {
             discovery = app.discovery,
             onboarding = app.onboarding,
             chatPreferences = ChatPreferences(this),
+            virtualComputerStore = app.virtualComputerStore,
             camera = camera,
             mic = mic,
             notifications = notifications,

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mobile_onboarding_welcome_connect">Usar computador virtual</string>
+    <string name="mobile_onboarding_unpaired_title">Computador virtual</string>
+    <string name="mobile_onboarding_unpaired_body">Crie e use um computador na nuvem com Instabox ou E2B. Não precisa parear um computador físico para começar.</string>
+    <string name="mobile_onboarding_unpaired_hint">Adicione a chave do provedor só neste celular, com um adulto.</string>
+    <string name="mobile_onboarding_connect_computer">Criar computador virtual</string>
+    <string name="mobile_onboarding_trusted_computer">A chave do provedor fica só neste celular.</string>
+    <string name="mobile_settings_connect_computer">Abrir computador virtual</string>
+    <string name="mobile_settings_open_virtual_computer">Abrir computador virtual</string>
+
+    <string name="mobile_cancel_77dfd213">Cancelar</string>
+    <string name="vc_title">Computador virtual</string>
+    <string name="vc_intro">Crie um computador na nuvem com Instabox ou E2B. Um adulto adiciona a chave do provedor só neste celular.</string>
+    <string name="vc_provider">Provedor</string>
+    <string name="vc_provider_instabox">Instabox</string>
+    <string name="vc_provider_e2b">E2B</string>
+    <string name="vc_key_section">Chave de API (%1$s)</string>
+    <string name="vc_key_saved">Salva neste celular</string>
+    <string name="vc_key_not_saved">Ainda não salva</string>
+    <string name="vc_key_label">Chave de API (%1$s)</string>
+    <string name="vc_e2b_template">Template do E2B</string>
+    <string name="vc_instabox_template">Template do Instabox: agent-browser</string>
+    <string name="vc_save_key">Salvar chave</string>
+    <string name="vc_clear_key">Remover chave</string>
+    <string name="vc_open_official_site">Abrir site oficial do %1$s</string>
+    <string name="vc_note">A chave nunca vai embutida no APK. Criar ou executar pode usar créditos da conta do provedor do adulto.</string>
+    <string name="vc_status_section">Computador virtual</string>
+    <string name="vc_none">Nenhum ainda</string>
+    <string name="vc_machine_instabox">Máquina Instabox: %1$s</string>
+    <string name="vc_machine_e2b">Sandbox E2B: %1$s</string>
+    <string name="vc_check_status">Verificar estado</string>
+    <string name="vc_connect_again">Conectar de novo</string>
+    <string name="vc_delete">Apagar computador virtual</string>
+    <string name="vc_command_section">Executar comando</string>
+    <string name="vc_command_label">Comando</string>
+    <string name="vc_run">Executar comando</string>
+    <string name="vc_output">Saída</string>
+    <string name="vc_exit_code">Código de saída: %1$s</string>
+    <string name="vc_no_key">Adicione e salve a chave de API do provedor neste celular primeiro.</string>
+    <string name="vc_no_machine">Crie um computador virtual primeiro.</string>
+    <string name="vc_no_command">Digite um comando primeiro.</string>
+    <string name="vc_enter_key">Cole a chave de API primeiro e depois toque em Salvar chave.</string>
+    <string name="vc_key_saved_message">Chave salva só neste celular.</string>
+    <string name="vc_key_removed_message">Chave salva removida deste celular.</string>
+    <string name="vc_e2b_token_missing">O E2B não devolveu o token de acesso do sandbox. Toque em Conectar de novo e tente outra vez.</string>
+    <string name="vc_failed_plain">A operação falhou. Tente de novo.</string>
+    <string name="vc_working">Trabalhando…</string>
+    <string name="vc_create">Criar computador virtual</string>
+    <string name="vc_delete_confirm_title">Apagar o computador virtual?</string>
+    <string name="vc_delete_confirm_message">Isso pede ao %1$s para apagar o computador salvo e remove o vínculo deste celular.</string>
+</resources>

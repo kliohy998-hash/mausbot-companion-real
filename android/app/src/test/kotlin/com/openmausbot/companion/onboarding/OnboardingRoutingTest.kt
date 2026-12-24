@@ -94,7 +94,7 @@ class OnboardingRoutingTest {
         // flow this person has just declined.
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Connect a computer").assertIsDisplayed()
+        compose.onNodeWithText("Open virtual computer").assertIsDisplayed()
         compose.onNodeWithText("Enable notifications").assertIsDisplayed()
         // And nothing that needs a pairing to mean anything.
         compose.onNodeWithText("Unpair this phone").assertDoesNotExist()
@@ -109,16 +109,14 @@ class OnboardingRoutingTest {
     }
 
     @Test
-    fun `the unpaired home leads back into pairing`() {
+    fun `the unpaired home is the virtual computer, not a pairing gate`() {
         val scene = OnboardingScene(welcomeSeen = true)
         mount(scene)
 
         compose.onNodeWithText(OnboardingCopy.UNPAIRED_HOME_TITLE).assertIsDisplayed()
-        compose.onNodeWithText(OnboardingCopy.UNPAIRED_HOME_CONNECT).performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithText("Pair with a computer").assertIsDisplayed()
-        assertEquals(emptyList(), scene.asked(), "reaching the QR screen asked for something")
+        compose.onNodeWithText(OnboardingCopy.UNPAIRED_HOME_CONNECT).assertIsDisplayed()
+        compose.onNodeWithText("Pair with a computer").assertDoesNotExist()
+        assertEquals(emptyList(), scene.asked(), "opening the virtual computer asked for something")
     }
 
     @Test

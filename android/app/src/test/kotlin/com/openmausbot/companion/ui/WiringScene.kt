@@ -25,6 +25,7 @@ import com.openmausbot.companion.permissions.CompanionPermissions
 import com.openmausbot.companion.sharing.ShareInbox
 import com.openmausbot.companion.storage.ChatPreferences
 import com.openmausbot.companion.storage.OnboardingPreferences
+import com.openmausbot.companion.virtualcomputer.VirtualComputerStore
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineScope
@@ -124,6 +125,9 @@ internal class WiringScene(
         discovery = SilentDiscovery,
         onboarding = onboarding,
         chatPreferences = ChatPreferences(context),
+        virtualComputerStore = VirtualComputerStore(
+            prefsProvider = { context.getSharedPreferences("virtual-test-wiring", Context.MODE_PRIVATE) },
+        ),
         camera = CameraPermissionController(isGranted = { true }, request = {}),
         mic = MicPermissionController(isGranted = { true }, request = {}),
         notifications = NotificationPermissionController(

@@ -15,6 +15,7 @@ import com.openmausbot.companion.permissions.CompanionPermissions
 import com.openmausbot.companion.sharing.ShareInbox
 import com.openmausbot.companion.storage.OnboardingPreferences
 import com.openmausbot.companion.storage.ChatPreferences
+import com.openmausbot.companion.virtualcomputer.VirtualComputerStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,6 +110,8 @@ class CompanionEnvironment(
     val onboarding: OnboardingPreferences,
     /** Phone-local transcript and composer presentation choices. */
     val chatPreferences: ChatPreferences,
+    /** Instabox/E2B virtual computer; provider keys stay encrypted on this phone. */
+    val virtualComputerStore: VirtualComputerStore,
     val camera: CameraPermissionController,
     val mic: MicPermissionController,
     val notifications: NotificationPermissionController,

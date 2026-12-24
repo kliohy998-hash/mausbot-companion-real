@@ -22,6 +22,7 @@ import com.openmausbot.companion.permissions.CompanionPermissions
 import com.openmausbot.companion.sharing.ShareInbox
 import com.openmausbot.companion.storage.ChatPreferences
 import com.openmausbot.companion.storage.OnboardingPreferences
+import com.openmausbot.companion.virtualcomputer.VirtualComputerStore
 import com.openmausbot.companion.ui.CameraPermissionController
 import com.openmausbot.companion.ui.ChatDraftHolder
 import com.openmausbot.companion.ui.CompanionEnvironment
@@ -138,6 +139,9 @@ class OnboardingScene(
         discovery = discovery,
         onboarding = onboarding,
         chatPreferences = ChatPreferences(context),
+        virtualComputerStore = VirtualComputerStore(
+            prefsProvider = { context.getSharedPreferences("virtual-test-onboarding", Context.MODE_PRIVATE) },
+        ),
         camera = CameraPermissionController(
             isGranted = { "android.permission.CAMERA" in granted },
             request = { record(listOf("android.permission.CAMERA")) },

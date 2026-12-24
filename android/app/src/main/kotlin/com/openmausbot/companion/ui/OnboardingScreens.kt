@@ -21,7 +21,6 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,15 +56,15 @@ object OnboardingCopy {
     const val WELCOME_TITLE = "Take your bots with you"
     const val WELCOME_SUBTITLE =
         "Open chats, approve actions, and send new work from your phone."
-    const val WELCOME_CONNECT = "Connect my computer"
+    const val WELCOME_CONNECT = "Use virtual computer"
     const val NOT_NOW = "Not now"
 
-    const val UNPAIRED_HOME_TITLE = "Connect when you're ready"
+    const val UNPAIRED_HOME_TITLE = "Virtual computer"
     const val UNPAIRED_HOME_BODY =
-        "Pair this phone with OpenMausBot to see your chats and respond to your bots."
+        "Create and use a cloud computer with Instabox or E2B. No physical computer pairing is needed to start."
     const val UNPAIRED_HOME_HINT =
-        "On your computer, open OpenMausBot → Settings → Phone."
-    const val UNPAIRED_HOME_CONNECT = "Connect computer"
+        "Add the provider key only on this phone, with an adult."
+    const val UNPAIRED_HOME_CONNECT = "Create virtual computer"
 
     const val NOTIFICATIONS_TITLE = "Stay in the loop"
 
@@ -89,10 +88,10 @@ object OnboardingCopy {
  * of it existing.
  */
 @Composable
-fun WelcomeScreen(onConnect: () -> Unit, onSkip: () -> Unit) {
+fun WelcomeScreen(onOpenVirtualComputer: () -> Unit, onSkip: () -> Unit) {
     OnboardingLayout(
         actions = {
-            Button(onClick = onConnect, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onOpenVirtualComputer, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.mobile_onboarding_welcome_connect))
             }
             TextButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) {
@@ -133,13 +132,13 @@ fun WelcomeScreen(onConnect: () -> Unit, onSkip: () -> Unit) {
 }
 
 /**
- * Where "Not now" leads. A home that is useful without a pairing: it says how to
- * get one, offers the way in, and — the part iOS puts in a toolbar and this puts
- * in a header — reaches Settings, so notifications can be recovered later
- * without first entering a pairing flow the person just declined.
+ * Where "Not now" leads: the virtual-computer home itself. A physical computer
+ * does not need to be paired to start here; Instabox or E2B is configured on
+ * this phone. The header still reaches Settings, so notifications can be
+ * recovered later without entering a pairing flow.
  */
 @Composable
-fun UnpairedHomeScreen(onConnect: () -> Unit, onOpenSettings: () -> Unit) {
+fun UnpairedHomeScreen(onOpenSettings: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -160,33 +159,7 @@ fun UnpairedHomeScreen(onConnect: () -> Unit, onOpenSettings: () -> Unit) {
             )
         }
         HorizontalDivider()
-        OnboardingLayout(
-            actions = {
-                Button(onClick = onConnect, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.mobile_onboarding_connect_computer))
-                }
-            },
-        ) {
-            OnboardingHero(Icons.Filled.Phone)
-            Text(
-                text = stringResource(R.string.mobile_onboarding_unpaired_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.mobile_onboarding_unpaired_body),
-                style = MaterialTheme.typography.bodyLarge,
-                color = secondaryTint,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.mobile_onboarding_unpaired_hint),
-                fontSize = 13.sp,
-                color = secondaryTint,
-                textAlign = TextAlign.Center,
-            )
-        }
+        VirtualComputerScreen(modifier = Modifier.weight(1f))
     }
 }
 

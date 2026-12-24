@@ -20,6 +20,7 @@ import com.openmausbot.companion.storage.AlwaysOnPreferences
 import com.openmausbot.companion.storage.DataStoreConnectionStore
 import com.openmausbot.companion.storage.OnboardingPreferences
 import com.openmausbot.companion.storage.KeystoreTokenStore
+import com.openmausbot.companion.virtualcomputer.VirtualComputerStore
 import com.openmausbot.companion.ui.FilePreviews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +67,8 @@ class OpenMausApp : Application() {
         private set
     lateinit var alwaysOn: AlwaysOnPreferences
         private set
+    lateinit var virtualComputerStore: VirtualComputerStore
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -78,6 +81,7 @@ class OpenMausApp : Application() {
         discovery = NsdDiscovery(this)
         permissions = CompanionPermissions(this)
         onboarding = OnboardingPreferences(this)
+        virtualComputerStore = VirtualComputerStore(this)
         session = Session(
             scope = appScope,
             connectionStore = DataStoreConnectionStore(this),

@@ -126,6 +126,11 @@ fun CompanionRoot(
         session.beginPairing()
     }
 
+    /** The welcome's primary answer now opens the virtual-computer home. */
+    fun openVirtualComputer() {
+        scope.launch { onboarding.setWelcomeSeen(true) }
+    }
+
     /**
      * Both answers to the education step end it: the step records that it was
      * answered, and that is *all* it records.
@@ -207,7 +212,7 @@ fun CompanionRoot(
                 Box(modifier = Modifier.fillMaxSize()) {
                     when (route) {
                         OnboardingRoute.WELCOME -> WelcomeScreen(
-                            onConnect = ::startPairing,
+                            onOpenVirtualComputer = ::openVirtualComputer,
                             onSkip = {
                                 // "Not now" is an answer, not a postponement of the same
                                 // screen: it is remembered, and it leads to a home that
@@ -241,14 +246,10 @@ fun CompanionRoot(
                             // entering a connection flow this person just declined.
                             SettingsScreen(
                                 onBack = { showingUnpairedSettings = false },
-                                onConnect = {
-                                    showingUnpairedSettings = false
-                                    startPairing()
-                                },
+                                onOpenVirtualComputer = { showingUnpairedSettings = false },
                             )
                         } else {
                             UnpairedHomeScreen(
-                                onConnect = ::startPairing,
                                 onOpenSettings = { showingUnpairedSettings = true },
                             )
                         }
@@ -377,6 +378,7 @@ private fun PairedScreen(
                     onBack = navigator::pop,
                     onOpenRoutines = { navigator.push(Destination.Routines) },
                     onOpenConnectedApps = { navigator.push(Destination.ConnectedApps) },
+                    onOpenVirtualComputer = { navigator.push(Destination.VirtualComputer) },
                 )
                 Destination.Routines -> TasksRoutinesScreen(
                     onBack = navigator::pop,
@@ -390,6 +392,7 @@ private fun PairedScreen(
                     onOpenChat = navigator::open,
                 )
                 Destination.ConnectedApps -> ConnectedAppsScreen(onBack = navigator::pop)
+                Destination.VirtualComputer -> VirtualComputerScreen(onBack = navigator::pop)
                 // One branch for both shapes of chat address, so a notification's thread
                 // becoming an addressed chat re-reads the same screen instead of
                 // rebuilding it.

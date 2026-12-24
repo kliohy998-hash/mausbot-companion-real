@@ -73,8 +73,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenRoutines: (() -> Unit)? = null,
     onOpenConnectedApps: (() -> Unit)? = null,
-    /** Offered instead of the computer's details when there is no pairing. */
-    onConnect: (() -> Unit)? = null,
+    /** Opens the Instabox/E2B virtual computer on this phone. */
+    onOpenVirtualComputer: (() -> Unit)? = null,
 ) {
     val environment = LocalCompanion.current
     val session = environment.session
@@ -150,15 +150,12 @@ fun SettingsScreen(
                         addressError = null
                         editingAddress = true
                     }
-                } else if (onConnect != null) {
-                    SettingsButton(stringResource(R.string.mobile_settings_connect_computer), onClick = onConnect)
+                } else if (onOpenVirtualComputer != null) {
+                    SettingsButton(stringResource(R.string.mobile_settings_connect_computer), onClick = onOpenVirtualComputer)
                 }
                 SettingsRow(stringResource(R.string.mobile_settings_connection_label), localizedConnectionStatus(status))
-                if (bound != null) {
-                    SettingsButton(stringResource(R.string.mobile_settings_connect_another_computer)) {
-                        haptics.play(TactileAction.CONNECT_ANOTHER_COMPUTER)
-                        session.beginPairing()
-                    }
+                if (bound != null && onOpenVirtualComputer != null) {
+                    SettingsButton(stringResource(R.string.mobile_settings_open_virtual_computer), onClick = onOpenVirtualComputer)
                 }
             }
 
