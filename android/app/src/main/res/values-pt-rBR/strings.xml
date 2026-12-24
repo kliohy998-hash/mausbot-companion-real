@@ -49,4 +49,27 @@
     <string name="vc_create">Criar computador virtual</string>
     <string name="vc_delete_confirm_title">Apagar o computador virtual?</string>
     <string name="vc_delete_confirm_message">Isso pede ao %1$s para apagar o computador salvo e remove o vínculo deste celular.</string>
+    <string name="vc_bot_section">Bot IA (separado do computador virtual)</string>
+    <string name="vc_bot_note">Separado da chave do Instabox/E2B. Um adulto salva o provedor, o modelo e a chave do bot só neste celular. Criar o computador virtual não preenche isto.</string>
+    <string name="vc_bot_provider">Provedor do bot</string>
+    <string name="vc_bot_provider_openai">OpenAI</string>
+    <string name="vc_bot_provider_deepseek">DeepSeek</string>
+    <string name="vc_bot_provider_openrouter">OpenRouter</string>
+    <string name="vc_bot_provider_custom">Personalizado (compatível com OpenAI)</string>
+    <string name="vc_bot_base_url">URL base</string>
+    <string name="vc_bot_model">Modelo</string>
+    <string name="vc_bot_key_label">Chave de API do bot</string>
+    <string name="vc_bot_key_saved">Chave do bot salva neste celular</string>
+    <string name="vc_bot_key_not_saved">Chave do bot ainda não salva</string>
+    <string name="vc_bot_save">Salvar provedor/modelo/chave do bot</string>
+    <string name="vc_bot_clear_key">Remover chave do bot</string>
+    <string name="vc_bot_prompt_label">Mensagem de teste</string>
+    <string name="vc_bot_test">Testar bot</string>
+    <string name="vc_bot_output">Resposta do bot</string>
+    <string name="vc_bot_no_key">Salve a chave de API do bot neste celular primeiro. Ela é separada da chave do Instabox/E2B.</string>
+    <string name="vc_bot_enter_base_url">Digite a URL base do provedor do bot primeiro.</string>
+    <string name="vc_bot_enter_model">Digite o modelo do bot primeiro.</string>
+    <string name="vc_bot_no_prompt">Digite uma mensagem primeiro.</string>
+    <string name="vc_bot_saved_message">Provedor/modelo do bot salvos neste celular. A chave fica só aqui.</string>
+    <string name="vc_bot_removed_message">Chave do bot removida deste celular.</string>
 </resources>

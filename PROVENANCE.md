@@ -21,7 +21,7 @@
   in android/app/build.gradle.kts, plus this README/PROVENANCE and the
   GitHub Actions workflow. Apache-2.0 LICENSE and NOTICE preserved.
 
-## Virtual computer modification (1.1.0)
+## Virtual computer modification (1.1.1)
 
 - Starting point: the delivered MausBot real 1.0.0 build compiled from the
   official public snapshot above (package com.openmausbot.companion). The
@@ -50,5 +50,11 @@
   while building this modification.
 - Creating or running a virtual computer may consume credits in the adult
   account that owns the provider key; no free or unlimited usage is promised.
-- Version in this source after the modification: versionName 1.1.0
-  (derived versionCode 10100). Apache-2.0 LICENSE and NOTICE preserved.
+- The bot's own AI key is separate from the Instabox/E2B key. The app has a
+  distinct bot provider/model/key area (OpenAI, DeepSeek, OpenRouter or a
+  custom OpenAI-compatible base URL), saved only on the phone in the same
+  encrypted preferences by an adult. Its test action makes one real
+  chat-completions request to that provider; with no bot key saved it does
+  not invent an answer.
+- Version in this source after the modification: versionName 1.1.1
+  (derived versionCode 10101). Apache-2.0 LICENSE and NOTICE preserved.

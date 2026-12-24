@@ -439,6 +439,29 @@
     <string name="vc_create">Create virtual computer</string>
     <string name="vc_delete_confirm_title">Delete the virtual computer?</string>
     <string name="vc_delete_confirm_message">This asks %1$s to delete the saved computer and removes its link from this phone.</string>
+    <string name="vc_bot_section">Bot AI (separate from the virtual computer)</string>
+    <string name="vc_bot_note">Separate from the Instabox/E2B key. An adult saves the bot provider, model and key only on this phone. Creating the virtual computer does not fill this in.</string>
+    <string name="vc_bot_provider">Bot provider</string>
+    <string name="vc_bot_provider_openai">OpenAI</string>
+    <string name="vc_bot_provider_deepseek">DeepSeek</string>
+    <string name="vc_bot_provider_openrouter">OpenRouter</string>
+    <string name="vc_bot_provider_custom">Custom (OpenAI-compatible)</string>
+    <string name="vc_bot_base_url">Base URL</string>
+    <string name="vc_bot_model">Model</string>
+    <string name="vc_bot_key_label">Bot API key</string>
+    <string name="vc_bot_key_saved">Bot key saved on this phone</string>
+    <string name="vc_bot_key_not_saved">Bot key not saved yet</string>
+    <string name="vc_bot_save">Save bot provider/model/key</string>
+    <string name="vc_bot_clear_key">Remove bot key</string>
+    <string name="vc_bot_prompt_label">Message to test</string>
+    <string name="vc_bot_test">Test bot</string>
+    <string name="vc_bot_output">Bot response</string>
+    <string name="vc_bot_no_key">Save the bot API key on this phone first. This is separate from the Instabox/E2B key.</string>
+    <string name="vc_bot_enter_base_url">Type the bot provider base URL first.</string>
+    <string name="vc_bot_enter_model">Type the bot model first.</string>
+    <string name="vc_bot_no_prompt">Type a message first.</string>
+    <string name="vc_bot_saved_message">Bot provider/model saved on this phone. The key stays only here.</string>
+    <string name="vc_bot_removed_message">Bot key removed from this phone.</string>
 
     <!-- MOCA-291: copy that was hard-coded in Kotlin. -->
     <string name="mobile_chat_call_bot">Call %1$s</string>

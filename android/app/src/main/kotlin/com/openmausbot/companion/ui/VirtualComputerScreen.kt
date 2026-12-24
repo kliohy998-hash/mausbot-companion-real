@@ -77,6 +77,13 @@ fun VirtualComputerScreen(
     var stderr by remember { mutableStateOf("") }
     var exitCode by remember { mutableStateOf<Int?>(null) }
     var confirmingDelete by remember { mutableStateOf(false) }
+    var botProvider by remember { mutableStateOf(VirtualComputerStore.BotProvider.OPENAI) }
+    var botBaseUrl by remember { mutableStateOf(VirtualComputerStore.BotProvider.OPENAI.defaultBaseUrl) }
+    var botModel by remember { mutableStateOf(VirtualComputerStore.BotProvider.OPENAI.defaultModel) }
+    var botKeyInput by remember { mutableStateOf("") }
+    var botPrompt by remember { mutableStateOf("oi") }
+    var botMessage by remember { mutableStateOf<String?>(null) }
+    var botOutput by remember { mutableStateOf("") }
 
     val providerName = if (provider == VirtualComputerStore.Provider.INSTABOX) "Instabox" else "E2B"
     val keySaved = if (provider == VirtualComputerStore.Provider.INSTABOX) {
@@ -89,6 +96,7 @@ fun VirtualComputerScreen(
     } else {
         saved.e2bSandboxId
     }
+    val botKeySaved = saved.botKeySaved
 
     val noKeyMessage = stringResource(R.string.vc_no_key)
     val noMachineMessage = stringResource(R.string.vc_no_machine)
@@ -98,12 +106,21 @@ fun VirtualComputerScreen(
     val keyRemovedMessage = stringResource(R.string.vc_key_removed_message)
     val tokenMissingMessage = stringResource(R.string.vc_e2b_token_missing)
     val genericErrorMessage = stringResource(R.string.vc_failed_plain)
+    val botNoKeyMessage = stringResource(R.string.vc_bot_no_key)
+    val botEnterBaseUrlMessage = stringResource(R.string.vc_bot_enter_base_url)
+    val botEnterModelMessage = stringResource(R.string.vc_bot_enter_model)
+    val botNoPromptMessage = stringResource(R.string.vc_bot_no_prompt)
+    val botSavedMessage = stringResource(R.string.vc_bot_saved_message)
+    val botRemovedMessage = stringResource(R.string.vc_bot_removed_message)
 
     LaunchedEffect(store) {
         try {
             saved = store.load()
             provider = saved.provider
             e2bTemplate = saved.e2bTemplate
+            botProvider = saved.botProvider
+            botBaseUrl = saved.botBaseUrl
+            botModel = saved.botModel
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -119,6 +136,11 @@ fun VirtualComputerScreen(
         if (outcome.stderr.isNotEmpty()) stderr = outcome.stderr
         if (outcome.exitCode != null) exitCode = outcome.exitCode
         if (outcome.statusText != null) statusText = outcome.statusText
+    }
+
+    fun applyBotOutcome(outcome: VirtualComputerClient.Outcome) {
+        botMessage = outcome.messagePt
+        if (outcome.stdout.isNotEmpty()) botOutput = outcome.stdout
     }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -320,6 +342,218 @@ fun VirtualComputerScreen(
                     color = secondaryTint,
                     fontSize = 13.sp,
                 )
+            }
+
+            VirtualSection(title = stringResource(R.string.vc_bot_section)) {
+                Text(
+                    text = stringResource(R.string.vc_bot_note),
+                    color = secondaryTint,
+                )
+                Text(
+                    text = stringResource(R.string.vc_bot_provider),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                ProviderChoice(
+                    label = stringResource(R.string.vc_bot_provider_openai),
+                    selected = botProvider == VirtualComputerStore.BotProvider.OPENAI,
+                    enabled = loaded && !busy,
+                    onSelect = {
+                        if (botProvider != VirtualComputerStore.BotProvider.OPENAI) {
+                            botProvider = VirtualComputerStore.BotProvider.OPENAI
+                            botBaseUrl = VirtualComputerStore.BotProvider.OPENAI.defaultBaseUrl
+                            botModel = VirtualComputerStore.BotProvider.OPENAI.defaultModel
+                            botKeyInput = ""
+                            botMessage = null
+                        }
+                    },
+                )
+                ProviderChoice(
+                    label = stringResource(R.string.vc_bot_provider_deepseek),
+                    selected = botProvider == VirtualComputerStore.BotProvider.DEEPSEEK,
+                    enabled = loaded && !busy,
+                    onSelect = {
+                        if (botProvider != VirtualComputerStore.BotProvider.DEEPSEEK) {
+                            botProvider = VirtualComputerStore.BotProvider.DEEPSEEK
+                            botBaseUrl = VirtualComputerStore.BotProvider.DEEPSEEK.defaultBaseUrl
+                            botModel = VirtualComputerStore.BotProvider.DEEPSEEK.defaultModel
+                            botKeyInput = ""
+                            botMessage = null
+                        }
+                    },
+                )
+                ProviderChoice(
+                    label = stringResource(R.string.vc_bot_provider_openrouter),
+                    selected = botProvider == VirtualComputerStore.BotProvider.OPENROUTER,
+                    enabled = loaded && !busy,
+                    onSelect = {
+                        if (botProvider != VirtualComputerStore.BotProvider.OPENROUTER) {
+                            botProvider = VirtualComputerStore.BotProvider.OPENROUTER
+                            botBaseUrl = VirtualComputerStore.BotProvider.OPENROUTER.defaultBaseUrl
+                            botModel = VirtualComputerStore.BotProvider.OPENROUTER.defaultModel
+                            botKeyInput = ""
+                            botMessage = null
+                        }
+                    },
+                )
+                ProviderChoice(
+                    label = stringResource(R.string.vc_bot_provider_custom),
+                    selected = botProvider == VirtualComputerStore.BotProvider.CUSTOM,
+                    enabled = loaded && !busy,
+                    onSelect = {
+                        if (botProvider != VirtualComputerStore.BotProvider.CUSTOM) {
+                            botProvider = VirtualComputerStore.BotProvider.CUSTOM
+                            if (saved.botProvider == VirtualComputerStore.BotProvider.CUSTOM) {
+                                botBaseUrl = saved.botBaseUrl
+                                botModel = saved.botModel
+                            }
+                            botKeyInput = ""
+                            botMessage = null
+                        }
+                    },
+                )
+                Text(
+                    text = stringResource(
+                        if (botKeySaved) R.string.vc_bot_key_saved else R.string.vc_bot_key_not_saved,
+                    ),
+                    color = secondaryTint,
+                )
+                OutlinedTextField(
+                    value = botBaseUrl,
+                    onValueChange = { botBaseUrl = it },
+                    label = { Text(stringResource(R.string.vc_bot_base_url)) },
+                    singleLine = true,
+                    enabled = loaded && !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = botModel,
+                    onValueChange = { botModel = it },
+                    label = { Text(stringResource(R.string.vc_bot_model)) },
+                    singleLine = true,
+                    enabled = loaded && !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = botKeyInput,
+                    onValueChange = { botKeyInput = it },
+                    label = { Text(stringResource(R.string.vc_bot_key_label)) },
+                    singleLine = true,
+                    enabled = loaded && !busy,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                try {
+                                    if (botBaseUrl.isBlank()) {
+                                        botMessage = botEnterBaseUrlMessage
+                                    } else if (botModel.isBlank()) {
+                                        botMessage = botEnterModelMessage
+                                    } else {
+                                        store.saveBotConfig(
+                                            botProvider,
+                                            botBaseUrl,
+                                            botModel,
+                                            botKeyInput.ifBlank { null },
+                                        )
+                                        botKeyInput = ""
+                                        saved = store.load()
+                                        botMessage = botSavedMessage
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    botMessage = error.message?.takeIf { it.isNotBlank() } ?: genericErrorMessage
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        },
+                        enabled = loaded && !busy,
+                    ) {
+                        Text(stringResource(R.string.vc_bot_save))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                try {
+                                    store.clearBotKey()
+                                    botKeyInput = ""
+                                    saved = store.load()
+                                    botMessage = botRemovedMessage
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    botMessage = error.message?.takeIf { it.isNotBlank() } ?: genericErrorMessage
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        },
+                        enabled = loaded && !busy && botKeySaved,
+                    ) {
+                        Text(stringResource(R.string.vc_bot_clear_key))
+                    }
+                }
+                OutlinedTextField(
+                    value = botPrompt,
+                    onValueChange = { botPrompt = it },
+                    label = { Text(stringResource(R.string.vc_bot_prompt_label)) },
+                    enabled = loaded && !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            try {
+                                val key = store.botKey()
+                                if (key == null) {
+                                    botMessage = botNoKeyMessage
+                                } else if (botBaseUrl.isBlank()) {
+                                    botMessage = botEnterBaseUrlMessage
+                                } else if (botModel.isBlank()) {
+                                    botMessage = botEnterModelMessage
+                                } else if (botPrompt.isBlank()) {
+                                    botMessage = botNoPromptMessage
+                                } else {
+                                    val outcome = client.botChat(key, botBaseUrl, botModel, botPrompt)
+                                    applyBotOutcome(outcome)
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                botMessage = error.message?.takeIf { it.isNotBlank() } ?: genericErrorMessage
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                    enabled = loaded && !busy && botKeySaved && botBaseUrl.isNotBlank() &&
+                        botModel.isNotBlank() && botPrompt.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.vc_bot_test))
+                }
+                if (botMessage != null || botOutput.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.vc_bot_output),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    botMessage?.let { Text(text = it) }
+                    if (botOutput.isNotEmpty()) {
+                        SelectionContainer {
+                            Text(
+                                text = botOutput,
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            )
+                        }
+                    }
+                }
             }
 
             VirtualSection(title = stringResource(R.string.vc_status_section)) {

@@ -1,7 +1,7 @@
 package com.openmausbot.companion.virtualcomputer
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineContext
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -350,6 +350,62 @@ class VirtualComputerClient(
         )
     }
 
+    /**
+     * One real OpenAI-compatible chat completion for the bot, using only the
+     * provider/base URL/model/key an adult saved on this phone. There is no
+     * embedded key and no simulated answer: without configuration the caller
+     * never reaches this call, and any provider refusal is shown as-is.
+     */
+    suspend fun botChat(
+        apiKey: String,
+        baseUrl: String,
+        model: String,
+        prompt: String,
+    ): Outcome = runIo {
+        val trimmedBase = baseUrl.trim().trimEnd('/')
+        if (trimmedBase.isBlank()) {
+            return@runIo fail("Digite o endereço (Base URL) do provedor do bot primeiro.")
+        }
+        val endpoint = if (trimmedBase.endsWith("/chat/completions")) {
+            trimmedBase
+        } else {
+            "$trimmedBase/chat/completions"
+        }
+        val body = JSONObject()
+            .put("model", model.trim())
+            .put("stream", false)
+            .put(
+                "messages",
+                JSONArray()
+                    .put(
+                        JSONObject()
+                            .put("role", "system")
+                            .put("content", "Responda em português, de forma curta e útil."),
+                    )
+                    .put(JSONObject().put("role", "user").put("content", prompt.trim())),
+            )
+        val res = http(
+            method = "POST",
+            url = endpoint,
+            headers = mapOf(
+                "Authorization" to "Bearer $apiKey",
+                "Content-Type" to "application/json",
+            ),
+            body = body.toString().toByteArray(Charsets.UTF_8),
+            timeoutSec = 75,
+        )
+        if (res.code !in 200..299) return@runIo httpError("Bot IA", res)
+        val json = parseObject(res.text)
+            ?: return@runIo fail("Bot IA: resposta ilegível do provedor.")
+        val first = json.optJSONArray("choices")?.optJSONObject(0)
+        val content = first?.optJSONObject("message")?.optStringAny("content")?.trim().orEmpty()
+            .ifBlank { first?.optStringAny("text")?.trim().orEmpty() }
+        if (content.isBlank()) {
+            return@runIo fail("Bot IA respondeu sem texto. Resposta: ${truncate(res.text)}")
+        }
+        Outcome(ok = true, messagePt = "Bot IA respondeu:", stdout = content)
+    }
+
     private fun collectEvent(obj: JSONObject, stdout: StringBuilder, stderr: StringBuilder) {
         val data = obj.optJSONObject("data")
         if (data != null) {
@@ -495,11 +551,13 @@ class VirtualComputerClient(
         messagePt: String,
         machineId: String? = null,
         sandboxId: String? = null,
+        statusText: String? = null,
     ): Outcome = Outcome(
         ok = true,
         messagePt = messagePt,
         machineId = machineId,
         sandboxId = sandboxId,
+        statusText = statusText,
     )
 
     private fun fail(messagePt: String): Outcome = Outcome(ok = false, messagePt = messagePt)

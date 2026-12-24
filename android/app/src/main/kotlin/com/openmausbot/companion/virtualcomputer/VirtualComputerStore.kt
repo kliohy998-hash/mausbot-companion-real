@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.openmausbot.companion.storage.KeystoreTokenStore
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineContext
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -39,11 +39,36 @@ class VirtualComputerStore(
         val instaboxMachineId: String? = null,
         val e2bSandboxId: String? = null,
         val e2bTemplate: String = DEFAULT_E2B_TEMPLATE,
+        val botProvider: BotProvider = BotProvider.OPENAI,
+        val botKeySaved: Boolean = false,
+        val botBaseUrl: String = BotProvider.OPENAI.defaultBaseUrl,
+        val botModel: String = BotProvider.OPENAI.defaultModel,
     )
 
     enum class Provider { INSTABOX, E2B }
 
+    /**
+     * The bot's own AI provider, deliberately separate from [Provider] above:
+     * Instabox/E2B keys create the virtual computer, while this key is what a
+     * bot chat sends to. OpenAI-compatible bases only; an adult can edit the
+     * base URL and model on the phone.
+     */
+    enum class BotProvider(
+        val defaultBaseUrl: String,
+        val defaultModel: String,
+    ) {
+        OPENAI("https://api.openai.com/v1", "gpt-4o-mini"),
+        DEEPSEEK("https://api.deepseek.com/v1", "deepseek-chat"),
+        OPENROUTER("https://openrouter.ai/api/v1", "openai/gpt-4o-mini"),
+        CUSTOM("", ""),
+    }
+
     suspend fun load(): Saved = runIo {
+        val botProvider = runCatching {
+            BotProvider.valueOf(
+                prefs.getString(KEY_BOT_PROVIDER, BotProvider.OPENAI.name) ?: BotProvider.OPENAI.name,
+            )
+        }.getOrDefault(BotProvider.OPENAI)
         Saved(
             provider = runCatching {
                 Provider.valueOf(
@@ -56,12 +81,22 @@ class VirtualComputerStore(
             e2bSandboxId = prefs.getString(KEY_E2B_SANDBOX_ID, null)?.takeIf { it.isNotBlank() },
             e2bTemplate = prefs.getString(KEY_E2B_TEMPLATE, null)?.takeIf { it.isNotBlank() }
                 ?: DEFAULT_E2B_TEMPLATE,
+            botProvider = botProvider,
+            botKeySaved = !prefs.getString(KEY_BOT_KEY, null).isNullOrBlank(),
+            botBaseUrl = prefs.getString(KEY_BOT_BASE_URL, null)?.takeIf { it.isNotBlank() }
+                ?: botProvider.defaultBaseUrl,
+            botModel = prefs.getString(KEY_BOT_MODEL, null)?.takeIf { it.isNotBlank() }
+                ?: botProvider.defaultModel,
         )
     }
 
     suspend fun key(provider: Provider): String? = runIo {
         prefs.getString(if (provider == Provider.INSTABOX) KEY_INSTABOX_KEY else KEY_E2B_KEY, null)
             ?.takeIf { it.isNotBlank() }
+    }
+
+    suspend fun botKey(): String? = runIo {
+        prefs.getString(KEY_BOT_KEY, null)?.takeIf { it.isNotBlank() }
     }
 
     suspend fun e2bEnvdToken(): String? = runIo {
@@ -104,6 +139,31 @@ class VirtualComputerStore(
         }
     }
 
+    /**
+     * Saves the bot provider/base URL/model, and the bot key when a new one
+     * was typed. A blank [key] keeps the previously saved bot key. This never
+     * touches the Instabox/E2B virtual-computer key.
+     */
+    suspend fun saveBotConfig(
+        provider: BotProvider,
+        baseUrl: String,
+        model: String,
+        key: String?,
+    ) {
+        runIo {
+            val e = prefs.edit()
+                .putString(KEY_BOT_PROVIDER, provider.name)
+                .putString(KEY_BOT_BASE_URL, baseUrl.trim())
+                .putString(KEY_BOT_MODEL, model.trim())
+            if (!key.isNullOrBlank()) e.putString(KEY_BOT_KEY, key.trim())
+            check(e.commit())
+        }
+    }
+
+    suspend fun clearBotKey() {
+        runIo { check(prefs.edit().remove(KEY_BOT_KEY).commit()) }
+    }
+
     suspend fun clearKey(provider: Provider) {
         runIo {
             val e = prefs.edit()
@@ -134,5 +194,9 @@ companion object {
     private const val KEY_E2B_SANDBOX_ID = "virtual.e2b.sandboxId"
     private const val KEY_E2B_ENVD_TOKEN = "virtual.e2b.envdToken"
     private const val KEY_E2B_TEMPLATE = "virtual.e2b.template"
+    private const val KEY_BOT_PROVIDER = "virtual.bot.provider"
+    private const val KEY_BOT_KEY = "virtual.bot.key"
+    private const val KEY_BOT_BASE_URL = "virtual.bot.baseUrl"
+    private const val KEY_BOT_MODEL = "virtual.bot.model"
 }
 }
