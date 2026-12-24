@@ -77,27 +77,11 @@ fun SettingsScreen(
     onOpenVirtualComputer: (() -> Unit)? = null,
 ) {
     val environment = LocalCompanion.current
-    val session = environment.session
-    val connection by session.connection.collectAsState()
-    val connections by session.connections.collectAsState()
-    val status by session.status.collectAsState()
     val notifications by environment.notifications.access.collectAsState()
     val activityDetail by environment.chatPreferences.activityDetail.collectAsState()
     val appearanceSkin by environment.chatPreferences.appearanceSkin.collectAsState()
     val rosterDensity by environment.chatPreferences.rosterDensity.collectAsState()
-    val scope = rememberCoroutineScope()
-    val clipboard = LocalClipboard.current
-    val haptics = rememberHaptics()
 
-    var editingAddress by remember { mutableStateOf(false) }
-    var addressText by remember { mutableStateOf("") }
-    var addressError by remember { mutableStateOf<String?>(null) }
-    val invalidAddressMessage = stringResource(R.string.mobile_settings_invalid_address)
-    var showingFullAddress by remember { mutableStateOf(false) }
-    var addressCopied by remember { mutableStateOf(false) }
-    var reconnecting by remember { mutableStateOf(false) }
-    var confirmingUnpair by remember { mutableStateOf(false) }
-    var pendingComputerRemoval by remember { mutableStateOf<Connection?>(null) }
     var choosingActivity by remember { mutableStateOf(false) }
     var choosingAppearance by remember { mutableStateOf(false) }
     var choosingDensity by remember { mutableStateOf(false) }
@@ -122,82 +106,15 @@ fun SettingsScreen(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            SettingsSection(stringResource(R.string.mobile_computer_924645b3)) {
-                val bound = connection
-                if (bound != null) {
-                    val address = SettingsPolicy.addressText(bound)
-                    SettingsRow(stringResource(R.string.mobile_settings_name), bound.name)
-                    AddressRow(
-                        address = address,
-                        expanded = showingFullAddress,
-                        copied = addressCopied,
-                        onToggle = { showingFullAddress = !showingFullAddress },
-                        onCopy = {
-                            scope.launch {
-                                clipboard.setClipEntry(
-                                    ClipEntry(ClipData.newPlainText(ADDRESS_CLIP_LABEL, address)),
-                                )
-                                addressCopied = true
-                                delay(COPIED_LABEL_MILLIS)
-                                addressCopied = false
-                            }
-                        },
-                    )
-                    // The stored address can simply go stale. Editing it here
-                    // keeps the pairing and its token (§7).
-                    SettingsButton(stringResource(R.string.mobile_edit_address_31fe67f4)) {
-                        addressText = address
-                        addressError = null
-                        editingAddress = true
-                    }
-                } else if (onOpenVirtualComputer != null) {
-                    SettingsButton(stringResource(R.string.mobile_settings_connect_computer), onClick = onOpenVirtualComputer)
-                }
-                SettingsRow(stringResource(R.string.mobile_settings_connection_label), localizedConnectionStatus(status))
-                if (bound != null && onOpenVirtualComputer != null) {
+            SettingsSection(stringResource(R.string.vc_title)) {
+                // Virtual-only build (1.1.2): no physical-computer name,
+                // address, connection status, other-computers list,
+                // troubleshooting/reconnect or unpair entry is shown here.
+                // The only computer entry is the Instabox/E2B virtual one.
+                if (onOpenVirtualComputer != null) {
                     SettingsButton(stringResource(R.string.mobile_settings_open_virtual_computer), onClick = onOpenVirtualComputer)
-                }
-            }
-
-            val otherComputers = connections.filter { it.id != connection?.id }
-            if (otherComputers.isNotEmpty()) {
-                SettingsSection(stringResource(R.string.mobile_settings_other_computers)) {
-                    otherComputers.forEach { computer ->
-                        SettingsButton(stringResource(R.string.mobile_settings_use_computer, computer.name)) {
-                            haptics.play(TactileAction.SWITCH_COMPUTER)
-                            session.switchComputer(computer.id)
-                        }
-                        SettingsButton(stringResource(R.string.mobile_settings_remove_computer, computer.name), destructive = true) {
-                            pendingComputerRemoval = computer
-                        }
-                    }
-                    Footnote(stringResource(R.string.mobile_settings_computers_paired_separately))
-                }
-            }
-
-            if (connection != null) {
-                SettingsSection(stringResource(R.string.mobile_settings_troubleshooting)) {
-                    Footnote(localizedTroubleshootingText(status))
-                    SettingsButton(
-                        text = stringResource(R.string.mobile_settings_try_reconnecting),
-                        enabled = !reconnecting,
-                        trailing = {
-                            if (reconnecting) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                            }
-                        },
-                    ) {
-                        scope.launch {
-                            reconnecting = true
-                            // Waits until the stream leaves connecting (or 10s),
-                            // so the spinner means what it appears to mean.
-                            session.refresh()
-                            reconnecting = false
-                        }
-                    }
+                } else {
+                    Footnote(stringResource(R.string.vc_intro))
                 }
             }
 
@@ -275,119 +192,10 @@ fun SettingsScreen(
                 }
             }
 
-            if (connection != null) {
-                SettingsSection(null) {
-                    SettingsButton(
-                        text = stringResource(if (connections.size > 1) R.string.mobile_settings_remove_this_computer else R.string.mobile_settings_unpair_this_phone),
-                        destructive = true,
-                    ) { confirmingUnpair = true }
-                    Footnote(stringResource(R.string.mobile_settings_unpair_footer))
-                }
-            }
-
             SettingsSection(stringResource(R.string.mobile_settings_not_here)) {
                 Footnote(stringResource(R.string.mobile_settings_not_here_body))
             }
         }
-    }
-
-    if (editingAddress) {
-        AlertDialog(
-            onDismissRequest = { editingAddress = false },
-            title = { Text(stringResource(R.string.mobile_edit_address_31fe67f4)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.mobile_settings_edit_address_message), fontSize = 14.sp)
-                    OutlinedTextField(
-                        value = addressText,
-                        onValueChange = {
-                            addressText = it
-                            addressError = null
-                        },
-                        placeholder = { Text(stringResource(R.string.mobile_https_mac_example_or_192_168_1_42__e277eb2d)) },
-                        singleLine = true,
-                        isError = addressError != null,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    addressError?.let {
-                        Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        // Session re-parses, re-dials and persists; the walk and
-                        // promote semantics stay its job. The form only refuses
-                        // what it can already tell is not an address.
-                        if (session.updateAddress(addressText)) {
-                            editingAddress = false
-                        } else {
-                            addressError = invalidAddressMessage
-                        }
-                    },
-                ) { Text(stringResource(R.string.mobile_save_efc007a3)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { editingAddress = false }) { Text(stringResource(R.string.mobile_cancel_77dfd213)) }
-            },
-        )
-    }
-
-    if (confirmingUnpair) {
-        AlertDialog(
-            onDismissRequest = { confirmingUnpair = false },
-            title = { Text(if (connections.size > 1) stringResource(R.string.mobile_remove_connection_name_e686927b, connection?.name.orEmpty()) else stringResource(R.string.mobile_settings_unpair_confirm_title)) },
-            text = {
-                Text(
-                    if (connections.size > 1) {
-                        stringResource(R.string.mobile_this_removes_the_saved_connection__45c7d71e)
-                    } else {
-                        stringResource(R.string.mobile_settings_unpair_confirm_message)
-                    },
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmingUnpair = false
-                        // Local token and connection only. Revoking the device
-                        // itself is Settings → Phone on the computer (§6).
-                        session.signOut()
-                    },
-                ) {
-                    // With another computer saved this removes one of them; the
-                    // phone stays paired, so "Unpair" would be the wrong promise.
-                    Text(
-                        text = if (connections.size > 1) stringResource(R.string.mobile_remove_e963907d) else stringResource(R.string.mobile_unpair_9c293ad4),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmingUnpair = false }) { Text(stringResource(R.string.mobile_cancel_77dfd213)) }
-            },
-        )
-    }
-
-    pendingComputerRemoval?.let { computer ->
-        AlertDialog(
-            onDismissRequest = { pendingComputerRemoval = null },
-            title = { Text(stringResource(R.string.mobile_remove_computer_name_272e4835, computer.name)) },
-            text = { Text(stringResource(R.string.mobile_this_removes_the_saved_connection__54db6818)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pendingComputerRemoval = null
-                        session.forgetConnection(computer.id)
-                    },
-                ) { Text(stringResource(R.string.mobile_remove_e963907d), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingComputerRemoval = null }) { Text(stringResource(R.string.mobile_cancel_77dfd213)) }
-            },
-        )
     }
 
     if (choosingActivity) {
@@ -538,51 +346,6 @@ private fun SettingsRow(label: String, value: String) {
     }
 }
 
-/**
- * The address, short enough to read at a glance and long enough to copy — the
- * port of the connection details in `ios/App/SettingsView.swift:346-371`.
- */
-@Composable
-private fun AddressRow(
-    address: String,
-    expanded: Boolean,
-    copied: Boolean,
-    onToggle: () -> Unit,
-    onCopy: () -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.mobile_address_d70f93df), fontSize = 15.sp, color = secondaryTint)
-        if (expanded) {
-            // Selectable, because the reason to show it in full is to take it away.
-            SelectionContainer {
-                Text(
-                    text = address,
-                    fontSize = 13.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = secondaryTint,
-                )
-            }
-        } else {
-            Text(
-                text = shortenedAddress(address),
-                fontSize = 13.sp,
-                fontFamily = FontFamily.Monospace,
-                color = secondaryTint,
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = onToggle) {
-                Text(if (expanded) stringResource(R.string.mobile_hide_full_address_63c5e519) else stringResource(R.string.mobile_show_full_address_889be5c7))
-            }
-            TextButton(onClick = onCopy) {
-                Text(if (copied) stringResource(R.string.mobile_copied_8e3df45a) else stringResource(R.string.mobile_copy_af74f7c5))
-            }
-        }
-    }
-}
-
 @Composable
 private fun SettingsButton(
     text: String,
@@ -633,24 +396,6 @@ private fun Footnote(text: String) {
 }
 
 @Composable
-private fun localizedConnectionStatus(status: Session.Status): String = when (status) {
-    Session.Status.Live -> stringResource(R.string.mobile_settings_connected_status)
-    Session.Status.Connecting -> stringResource(R.string.mobile_settings_connecting_status)
-    Session.Status.Unpaired -> stringResource(R.string.mobile_settings_not_paired_status)
-    Session.Status.Unauthorized -> stringResource(R.string.mobile_settings_unpaired_on_computer_status)
-    is Session.Status.Offline -> status.message
-}
-
-@Composable
-private fun localizedTroubleshootingText(status: Session.Status): String = when (status) {
-    Session.Status.Live -> stringResource(R.string.mobile_settings_troubleshooting_live)
-    Session.Status.Connecting -> stringResource(R.string.mobile_settings_troubleshooting_connecting)
-    Session.Status.Unauthorized -> stringResource(R.string.mobile_settings_troubleshooting_unpaired)
-    Session.Status.Unpaired -> stringResource(R.string.mobile_settings_troubleshooting_not_paired)
-    is Session.Status.Offline -> status.message
-}
-
-@Composable
 private fun localizedNotificationStatus(access: NotificationAccess): String = when (access) {
     NotificationAccess.GRANTED -> stringResource(R.string.mobile_settings_notifications_allowed)
     NotificationAccess.ASKABLE -> stringResource(R.string.mobile_settings_notifications_not_allowed)
@@ -678,10 +423,6 @@ private fun localizedActivityCaption(detail: ActivityDetail): String = when (det
     ActivityDetail.HIDDEN -> stringResource(R.string.mobile_activity_hidden_caption)
 }
 
-private const val ADDRESS_CLIP_LABEL = "OpenMausMobile computer address"
-
-/** Long enough for "Copied" to be read, short enough not to linger (iOS `:363-367`). */
-private const val COPIED_LABEL_MILLIS = 2_000L
 
 /**
  * What the Troubleshooting section says before offering to reconnect — the port

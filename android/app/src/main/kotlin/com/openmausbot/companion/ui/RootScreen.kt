@@ -73,9 +73,6 @@ fun CompanionRoot(
 
     val status by session.status.collectAsState()
     val connection by session.connection.collectAsState()
-    val connections by session.connections.collectAsState()
-    val pairingRequested by session.pairingRequested.collectAsState()
-    val invite by session.pairingInvite.collectAsState()
     val restoreState by session.restoreState.collectAsState()
     val notificationAccess by environment.notifications.access.collectAsState()
     val welcomeSeen by onboarding.welcomeSeen.collectAsState()
@@ -94,8 +91,10 @@ fun CompanionRoot(
         OnboardingContext(
             pairingState = onboardingPairingState(status, connection),
             hasSeenWelcome = welcomeSeen,
-            pairingRequested = pairingRequested,
-            hasPendingPairingInvite = invite != null,
+            // Virtual-only build (1.1.2): a pairing request or a pending invite
+            // never routes this app to a physical-computer pairing screen.
+            pairingRequested = false,
+            hasPendingPairingInvite = false,
             notificationOnboardingPending = notificationPending,
             hasSeenNotificationPrompt = notificationPromptSeen,
             notificationAuthorization = authorization,
@@ -121,10 +120,6 @@ fun CompanionRoot(
         }
     }
 
-    fun startPairing() {
-        scope.launch { onboarding.setWelcomeSeen(true) }
-        session.beginPairing()
-    }
 
     /** The welcome's primary answer now opens the virtual-computer home. */
     fun openVirtualComputer() {
@@ -218,26 +213,24 @@ fun CompanionRoot(
                                 // screen: it is remembered, and it leads to a home that
                                 // can still connect and still reach Settings.
                                 scope.launch { onboarding.setWelcomeSeen(true) }
-                                session.endPairing()
                             },
                         )
 
                         OnboardingRoute.PAIRING -> {
-                            // Being on this screen *is* the request, and it is what
-                            // keeps the screen up after `PairingScreen` consumes the
-                            // invite that opened it — at which point
-                            // `hasPendingPairingInvite` goes false and this is the only
-                            // thing left holding the route.
-                            LaunchedEffect(Unit) {
-                                onboarding.setWelcomeSeen(true)
-                                session.beginPairing()
+                            // Virtual-only build: this route is never selected
+                            // (the pairing inputs above are forced off), and if
+                            // it ever were, it shows the virtual computer --
+                            // never a physical-computer pairing form.
+                            if (showingUnpairedSettings) {
+                                SettingsScreen(
+                                    onBack = { showingUnpairedSettings = false },
+                                    onOpenVirtualComputer = { showingUnpairedSettings = false },
+                                )
+                            } else {
+                                UnpairedHomeScreen(
+                                    onOpenSettings = { showingUnpairedSettings = true },
+                                )
                             }
-                            PairingScreen(
-                                onCancel = {
-                                    scope.launch { onboarding.setWelcomeSeen(true) }
-                                    session.endPairing()
-                                },
-                            )
                         }
 
                         OnboardingRoute.UNPAIRED_HOME -> if (showingUnpairedSettings) {
@@ -285,14 +278,21 @@ fun CompanionRoot(
                             )
                         }
 
-                        OnboardingRoute.REVOKED -> UnpairedScreen(
-                            onPairAgain = {
-                                session.pairAgain()
-                                startPairing()
-                            },
-                            onChooseAnother = connections.firstOrNull { it.id != connection?.id }
-                                ?.let { other -> { session.switchComputer(other.id) } },
-                        )
+                        OnboardingRoute.REVOKED -> {
+                            // Virtual-only build: a revoked physical pairing is
+                            // not a screen in this app. No "pair again" entry,
+                            // no connection status -- the virtual computer home.
+                            if (showingUnpairedSettings) {
+                                SettingsScreen(
+                                    onBack = { showingUnpairedSettings = false },
+                                    onOpenVirtualComputer = { showingUnpairedSettings = false },
+                                )
+                            } else {
+                                UnpairedHomeScreen(
+                                    onOpenSettings = { showingUnpairedSettings = true },
+                                )
+                            }
+                        }
                     }
                     val pendingShare by environment.shareInbox.pending.collectAsState()
                     pendingShare?.let { share ->
@@ -438,24 +438,6 @@ private fun ActionErrorDialog(session: Session) {
             TextButton(onClick = { session.actionError = null }) { Text(stringResource(R.string.mobile_ok_9ce3bd42)) }
         },
     )
-}
-
-/**
- * The token stopped working. Almost always because someone revoked this phone on
- * the computer — which is exactly what that button is for, so the honest thing is
- * to say so and offer to pair again.
- */
-@Composable
-private fun UnpairedScreen(onPairAgain: () -> Unit, onChooseAnother: (() -> Unit)? = null) {
-    EmptyState(
-        title = stringResource(R.string.mobile_this_phone_was_unpaired_09273604),
-        description = "It was removed from the computer's Phone settings, or the pairing was reset.",
-    ) {
-        Button(onClick = onPairAgain) { Text(stringResource(R.string.mobile_pair_again_379e2bf5)) }
-        onChooseAnother?.let { choose ->
-            TextButton(onClick = choose) { Text(stringResource(R.string.mobile_use_another_computer_ff6a1b80)) }
-        }
-    }
 }
 
 /** SwiftUI's `ContentUnavailableView`, near enough. */

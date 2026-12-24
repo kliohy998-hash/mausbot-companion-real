@@ -29,9 +29,20 @@
 - This modification removes the visible connect-a-computer pairing gate from
   the welcome, unpaired home and Settings entry points. The first screen now
   opens an Instabox/E2B virtual-computer area on the phone instead.
-- The pairing route itself was not deleted: it remains reachable from an
-  invite deep link and from the REVOKED "Pair again" recovery, as before.
-  Those paths are kept because existing installs and tests depend on them.
+- Correction in 1.1.2: the remaining visible real-computer entries and state
+  were removed completely. The home/welcome routes never select the pairing
+  route (its router inputs are forced off in RootScreen), the PAIRING and
+  REVOKED routes render the virtual-computer home instead of a pairing form
+  or a "Pair again" recovery screen, Settings no longer shows a bound
+  computer name/address, a connection status row, other-computers,
+  troubleshooting/reconnect or unpair/remove entries, and the
+  openmausbot://pair trampoline no longer delivers an invite to Session --
+  it only relaunches the main screen sanitized and finishes. No visible
+  screen exposes a physical-computer connect/pair-again entry or status.
+  The :core pairing engine and the PairingScreen code remain compiled in
+  the app but are not reachable from these screens; string resources from
+  the original app likewise remain in res/values even where no screen
+  shows them. Do not read their presence in the APK as a visible entry.
 - Virtual computer support is a fresh small client written from the
   providers' published API documentation (not copied from another project's
   code), using HttpURLConnection and org.json only:
@@ -56,5 +67,6 @@
   encrypted preferences by an adult. Its test action makes one real
   chat-completions request to that provider; with no bot key saved it does
   not invent an answer.
-- Version in this source after the modification: versionName 1.1.1
-  (derived versionCode 10101). Apache-2.0 LICENSE and NOTICE preserved.
+- Version in this source after the modification: versionName 1.1.2
+  (derived versionCode 10102), after the 1.1.1 build above. Apache-2.0
+  LICENSE and NOTICE preserved.
